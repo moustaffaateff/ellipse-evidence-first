@@ -70,3 +70,23 @@ nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3"
 out = Path(__file__).with_name("run_experiment_kaggle.ipynb")
 nbf.write(nb, out)
 print("wrote", out)
+
+# Extra experiments (exploratory, added after pre-registration): same notebook, other prompt/model.
+EXTRA = {
+    "exp2": ("v2", "qwen2.5:7b-instruct-q4_K_M", "Exp 2 · prompt v2 (criterion-specific evidence) · Qwen 2.5 7B"),
+    "exp3": ("v2", "llama3.1:8b-instruct-q4_K_M", "Exp 3 · prompt v2 (criterion-specific evidence) · Llama 3.1 8B"),
+}
+for name, (prompt, model, title) in EXTRA.items():
+    flags = f"--prompt {prompt} --exp {name} --model {model}"
+    nb_x = nbf.v4.new_notebook(metadata=nb.metadata)
+    for cell in nb.cells:
+        src = (cell.source.replace("# Run the experiment on Kaggle", f"# {title}\n\nExploratory experiment, not in the pre-registration.")
+               .replace("ollama pull qwen2.5:7b-instruct-q4_K_M", f"ollama pull {model}")
+               .replace("--workers $WORKERS", f"--workers $WORKERS {flags}")
+               .replace("results/raw/dev_outputs.jsonl", f"results/raw/dev_outputs_{name}.jsonl")
+               .replace("/kaggle/working/results.zip", f"/kaggle/working/results_{name}.zip")
+               .replace("2,000 calls", f"2,000 calls ({name})"))
+        nb_x.cells.append(nbf.v4.new_markdown_cell(src) if cell.cell_type == "markdown" else nbf.v4.new_code_cell(src))
+    out_x = Path(__file__).with_name(f"run_{name}_kaggle.ipynb")
+    nbf.write(nb_x, out_x)
+    print("wrote", out_x)

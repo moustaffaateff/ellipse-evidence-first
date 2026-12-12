@@ -56,6 +56,25 @@ class Criterion(BaseModel):
             return None
 
 
+class EvidenceItem(BaseModel):  # prompt v2: a quote plus what it shows
+    quote: str
+    shows: str
+
+
+class CriterionV2(Criterion):
+    evidence: list[EvidenceItem]
+
+    @field_validator("evidence", mode="before")
+    @classmethod
+    def wrap_single_quote(cls, v):
+        return [v] if isinstance(v, dict) else v
+
+    @field_validator("evidence")
+    @classmethod
+    def drop_empty_quotes(cls, v):
+        return [e for e in v if e.quote.strip()]
+
+
 class ScoringOutput(BaseModel):  # one field per criterion, names as in C.CRITERIA
     Cohesion: Criterion
     Syntax: Criterion
@@ -65,11 +84,22 @@ class ScoringOutput(BaseModel):  # one field per criterion, names as in C.CRITER
     Conventions: Criterion
 
 
-assert list(ScoringOutput.model_fields) == C.CRITERIA
+class ScoringOutputV2(BaseModel):
+    Cohesion: CriterionV2
+    Syntax: CriterionV2
+    Vocabulary: CriterionV2
+    Phraseology: CriterionV2
+    Grammar: CriterionV2
+    Conventions: CriterionV2
 
 
-def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, model=C.MODEL_TAG):
-    messages = build_messages(condition, essay, task, rubric or load_rubric())
+OUTPUT_MODEL = {"v1": ScoringOutput, "v2": ScoringOutputV2}
+assert list(ScoringOutput.model_fields) == list(ScoringOutputV2.model_fields) == C.CRITERIA
+
+
+def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, model=C.MODEL_TAG,
+                prompt_version="v1"):
+    messages = build_messages(condition, essay, task, rubric or load_rubric(), prompt_version)
     expected_order = C.CONDITIONS[condition]
     client = ollama.Client(host=url, timeout=600)
     errors, last = [], {}
@@ -90,7 +120,7 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
         last = {"raw": text, "seconds": round(time.time() - t0, 2), "seed_used": attempt_seed,
                 "prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count}
         try:
-            out = ScoringOutput.model_validate_json(text)
+            out = OUTPUT_MODEL[prompt_version].model_validate_json(text)
         except ValueError as e:  # pydantic.ValidationError is a ValueError
             errors.append(" | ".join(str(e).splitlines()[:3]))
             continue
@@ -117,4 +147,13 @@ if __name__ == "__main__":  # self-check of the validation: python -m src.scorer
             raise AssertionError(f"invalid output was accepted: {bad[:40]}")
         except ValueError:
             pass
+    v2 = {"evidence": [{"quote": "we has", "shows": "agreement error"}, {"quote": " ", "shows": "x"}],
+          "justification": "j", "score": 2.2, "confidence": 0.7}
+    g2 = ScoringOutputV2.model_validate_json(json.dumps({c: v2 for c in C.CRITERIA})).Grammar
+    assert g2.score == 2.0 and len(g2.evidence) == 1 and g2.evidence[0].quote == "we has"
+    try:
+        ScoringOutputV2.model_validate_json(text_b)  # v1 shape is not valid v2 output
+        raise AssertionError("v1 evidence accepted as v2")
+    except ValueError:
+        pass
     print("scorer self-check passed")

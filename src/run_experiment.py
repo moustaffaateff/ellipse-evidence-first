@@ -68,6 +68,8 @@ def main():
     ap.add_argument("--urls", default=C.OLLAMA_URL, help="comma-separated Ollama servers")
     ap.add_argument("--workers", type=int, default=1, help="parallel calls in total")
     ap.add_argument("--model", default=C.MODEL_TAG)
+    ap.add_argument("--prompt", choices=["v1", "v2"], default="v1", help="v1 = pre-registered prompt")
+    ap.add_argument("--exp", default="", help="name for an extra experiment's log files (empty = Exp 1)")
     args = ap.parse_args()
 
     df = pd.read_csv(C.DATA_PROCESSED / SAMPLES[args.sample], dtype={"text_id_kaggle": str})
@@ -77,10 +79,12 @@ def main():
 
     out_dir = C.RESULTS / "raw"
     out_dir.mkdir(parents=True, exist_ok=True)
-    log_path = out_dir / f"{args.sample}_outputs.jsonl"
-    meta_path = out_dir / f"{args.sample}_runtime.json"
+    tag = f"_{args.exp}" if args.exp else ""
+    log_path = out_dir / f"{args.sample}_outputs{tag}.jsonl"
+    meta_path = out_dir / f"{args.sample}_runtime{tag}.json"
     urls = args.urls.split(",")
-    info = {**runtime_info(urls[0], args.model), "urls": urls, "workers": args.workers}
+    info = {**runtime_info(urls[0], args.model), "urls": urls, "workers": args.workers,
+            "prompt_version": args.prompt, "exp": args.exp or "exp1"}
     runs_meta = json.loads(meta_path.read_text()) if meta_path.exists() else []
     meta_path.write_text(json.dumps(runs_meta + [info], indent=2))
     print(json.dumps(info, indent=2))
@@ -97,9 +101,9 @@ def main():
     def work(k, task):
         i, row, condition, run, seed = task
         rec = score_essay(row.full_text, row.prompt, condition, seed, rubric=rubric,
-                          url=urls[k % len(urls)], model=args.model)
+                          url=urls[k % len(urls)], model=args.model, prompt_version=args.prompt)
         rec.update({"essay_id": row.text_id_kaggle, "condition": condition, "run": run,
-                    "seed": seed, "essay_index": i, "model_tag": args.model,
+                    "seed": seed, "essay_index": i, "model_tag": args.model, "prompt_version": args.prompt,
                     "timestamp_utc": datetime.now(timezone.utc).isoformat()})
         return rec
 
