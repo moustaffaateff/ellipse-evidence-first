@@ -3,19 +3,19 @@ from pathlib import Path
 
 import nbformat as nbf
 
-URLS = "http://127.0.0.1:11434,http://127.0.0.1:11435"
 cells = [
     nbf.v4.new_markdown_cell("""# Run the experiment on Kaggle
 
 Repository: https://github.com/moustaffaateff/ellipse-evidence-first
 
-**Settings (right panel):** Accelerator **GPU T4 x2**, Internet **On**.
+**Settings (right panel):** Accelerator **GPU T4 x2** (or **GPU P100** / **GPU T4 x1** if T4 x2 is queued), Internet **On**.
+The notebook starts one Ollama server per GPU it finds, so it works on any of them.
 
 1. Run the cells up to and including the **pilot** interactively and check its summary.
 2. Then **Save Version → Save & Run All (Commit)** so the full run continues in the background (up to 12 h).
 3. When it finishes, download `results.zip` from the version's **Output** tab.
 
-One Ollama server runs on each GPU, with 4 parallel slots each (8 calls at a time).
+One Ollama server runs on each GPU, with 4 parallel slots each (4 calls at a time per GPU).
 Re-running the run cell resumes from the log, so an interruption loses nothing that was logged."""),
     nbf.v4.new_code_cell("!nvidia-smi --query-gpu=index,name,memory.total --format=csv"),
     nbf.v4.new_code_cell("""# Install Ollama
@@ -24,14 +24,20 @@ Re-running the run cell resumes from the log, so an interruption loses nothing t
     nbf.v4.new_code_cell("""# Start one Ollama server per GPU
 import os, subprocess, time, requests
 
-for gpu, port in [(0, 11434), (1, 11435)]:
+n_gpus = len(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.splitlines())
+assert n_gpus >= 1, "No GPU found: set Accelerator to a GPU in the right panel"
+ports = [11434 + g for g in range(n_gpus)]
+for gpu, port in enumerate(ports):
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "OLLAMA_HOST": f"127.0.0.1:{port}",
            "OLLAMA_NUM_PARALLEL": "4", "OLLAMA_KEEP_ALIVE": "-1"}
     subprocess.Popen(["ollama", "serve"], env=env, stdout=open(f"/kaggle/working/ollama_{port}.log", "w"),
                      stderr=subprocess.STDOUT)
 time.sleep(15)
-for port in (11434, 11435):
-    print(port, requests.get(f"http://127.0.0.1:{port}/api/version").json())"""),
+for port in ports:
+    print(port, requests.get(f"http://127.0.0.1:{port}/api/version").json())
+URLS = ",".join(f"http://127.0.0.1:{p}" for p in ports)
+WORKERS = 4 * n_gpus
+print("servers:", URLS, "| parallel calls:", WORKERS)"""),
     nbf.v4.new_code_cell("""# Download the model (both servers share the same model folder)
 !OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen2.5:7b-instruct-q4_K_M"""),
     nbf.v4.new_code_cell("""# Get the code
@@ -40,8 +46,8 @@ for port in (11434, 11435):
 %cd /kaggle/working/repo
 !git log --oneline | head -5
 !pip install -q ollama==0.6.5 "pydantic>=2.7\""""),
-    nbf.v4.new_code_cell(f"""# Pilot: 3 development essays (training data, not the test set)
-!python -m src.run_experiment --sample dev --limit 3 --urls {URLS} --workers 8"""),
+    nbf.v4.new_code_cell("""# Pilot: 3 development essays (training data, not the test set)
+!python -m src.run_experiment --sample dev --limit 3 --urls $URLS --workers $WORKERS"""),
     nbf.v4.new_code_cell("""# Pilot summary: failures, field-order check, speed
 import json, pandas as pd
 recs = [json.loads(l) for l in open("results/raw/dev_outputs.jsonl")]
@@ -54,8 +60,8 @@ ok = df[df.status == "ok"]
 order_ok = ok.apply(lambda r: sum(v["order_ok"] for v in r.criteria.values()) / 6, axis=1)
 print("field order as required:", order_ok.groupby(ok.condition).mean().round(3).to_dict())
 print(json.dumps(ok.iloc[0].criteria["Grammar"], indent=2, ensure_ascii=False))"""),
-    nbf.v4.new_code_cell(f"""# Confirmatory run: 200 test essays x 2 conditions x 5 runs = 2,000 calls
-!python -m src.run_experiment --sample test --urls {URLS} --workers 8"""),
+    nbf.v4.new_code_cell("""# Confirmatory run: 200 test essays x 2 conditions x 5 runs = 2,000 calls
+!python -m src.run_experiment --sample test --urls $URLS --workers $WORKERS"""),
     nbf.v4.new_code_cell("""# Package the outputs for download
 !cp /kaggle/working/ollama_*.log results/raw/ 2>/dev/null; cd /kaggle/working/repo && zip -qr /kaggle/working/results.zip results
 !ls -la /kaggle/working/results.zip results/raw"""),
