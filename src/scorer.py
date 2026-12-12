@@ -76,8 +76,16 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
     for attempt in range(1 + C.MAX_RETRIES):
         attempt_seed = seed + 1000 * attempt  # same seed would repeat the same output
         t0 = time.time()
-        resp = client.chat(model=model, messages=messages, format="json",
-                           options={**C.DECODING, "seed": attempt_seed})
+        try:
+            resp = client.chat(model=model, messages=messages, format="json",
+                               options={**C.DECODING, "seed": attempt_seed})
+        except ollama.ResponseError as e:
+            if "repeat limit" not in str(e):
+                raise  # any other server error stops the run
+            # Ollama aborted a looping generation: no valid output, so retry like invalid JSON
+            errors.append(f"generation aborted: {e}")
+            last = {"raw": "", "seconds": round(time.time() - t0, 2), "seed_used": attempt_seed}
+            continue
         text = resp.message.content
         last = {"raw": text, "seconds": round(time.time() - t0, 2), "seed_used": attempt_seed,
                 "prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count}
