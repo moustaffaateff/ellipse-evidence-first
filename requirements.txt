@@ -6,3 +6,5 @@ python-docx==1.2.0
 requests>=2.31
 pydantic==2.13.5
 ollama==0.6.5
+matplotlib==3.11.2
+tabulate==0.10.0

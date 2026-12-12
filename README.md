@@ -23,6 +23,7 @@ src/
   prompts.py            Builds the prompt; conditions A and B differ only in field order
   scorer.py             Calls Ollama, validates the JSON with Pydantic, records field order
   run_experiment.py     Essays x conditions x 5 runs, interleaved, resumable JSONL log
+  analyze.py            Pre-registered analysis: QWK/MAE, bootstrap, Wilcoxon, Holm, figures
 kaggle/
   run_experiment_kaggle.ipynb   Installs Ollama on Kaggle (2 x T4) and runs pilot + experiment
   make_notebook.py              Regenerates the notebook
@@ -62,6 +63,7 @@ ollama pull qwen2.5:7b-instruct-q4_K_M
 python -m src.scorer                                  # parser self-check
 python -m src.run_experiment --sample dev --limit 3   # pilot on training essays
 python -m src.run_experiment --sample test            # confirmatory run (2,000 calls)
+python -m src.analyze                                 # results/analysis/: RESULTS.md, figures
 ```
 
 ## Data
