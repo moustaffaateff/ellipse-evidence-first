@@ -1,0 +1,88 @@
+{
+  "title": "English Proficiency Scoring Rubric for English Language Learners (analytic criteria)",
+  "source": "ELL_Rubrics.docx, ELLIPSE corpus repository (github.com/scrosseye/ELLIPSE-Corpus); Crossley et al. (2023)",
+  "license": "CC BY 4.0 per the corpus repository README",
+  "scale": {
+    "min": 1.0,
+    "max": 5.0,
+    "step": 0.5,
+    "note": "Levels 1-5 are defined below. A half point (e.g. 3.5) may be given when the essay falls between two adjacent level descriptors."
+  },
+  "key_terms": {
+    "Phrase": "Multiple word units",
+    "Grammar": "The rules by which words change their forms, including the use of word classes and grammatical morphology in English. Word classes include prepositions, pronouns, nouns, verbs, etc… Grammatical morphology includes third person, plural, possessive, etc…",
+    "Syntax": "Structuring sentences according to syntactic rules related to coordinating clauses, developing syntactic phrases (noun, verb, preposition phrases), phrasal and clausal dependency, and transformations such as passives, relative clauses, and negations.",
+    "Cohesive device": "Cohesive devices are used as links between two or more items (e.g., words, phrases, clauses) in a text to enhance text cohesion. These include the use of conjunctions (and, but, if, on the other hand), transitions (first, next, finally, for example), repetition of words, phrases, and ideas across sentences and paragraphs, and the use of anaphor (pronouns replacing nouns).",
+    "Chunks": "Multiple words that combine to have a single meaning. Often memorized without knowing what the individual words mean (e.g., “How are you” for “Hello”)",
+    "Lexical bundles": "Multiple word units that are common in English but are not idiomatic (“There is”). More common than collocations",
+    "Collocations": "Two or more words that are often used together (e.g., save time, go to bed, fast food)",
+    "Idioms": "multi-word unit where meaning not deducible from those of the individual words (kick the bucket, rain cats and dogs)",
+    "Sentence types": {
+      "Simple": "Independent clause",
+      "Complex": "Independent and dependent clauses",
+      "Compound": "Two of more independent clauses"
+    }
+  },
+  "criteria": [
+    {
+      "name": "Cohesion",
+      "levels": {
+        "5": "Text organization consistently well controlled using a variety of effective linguistic features such as reference and transitional words and phrases to connect ideas across sentences and paragraphs; appropriate overlap of ideas.",
+        "4": "Organization generally well controlled; a range of cohesive devices used appropriately such as reference and transitional words and phrases to connect ideas; generally appropriate overlap of ideas",
+        "3": "Organization generally controlled; cohesive devices used but limited in type; Some repetitive, mechanical, or faulty use of cohesion use within and/or between sentences and paragraphs.",
+        "2": "Organization only partially developed with a lack of logical sequencing of ideas; some basic cohesive devices used but with inaccuracy or repetition.",
+        "1": "No clear control of organization; cohesive devices not present or unsuccessfully used; presentation of ideas unclear."
+      }
+    },
+    {
+      "name": "Syntax",
+      "levels": {
+        "5": "Flexible and effective use of a full range of syntactic structures including simple, compound, and complex sentences; There may be rare minor and negligible errors in sentence formation.",
+        "4": "Appropriate use of a variety of syntactic structures, such as simple, compound, and complex sentences; occasional errors or inappropriateness in sentence formation.",
+        "3": "Simple, compound, and complex syntactic structures present although the range may be limited; some apparent errors in sentence formation, especially in more complex sentences.",
+        "2": "Some sentence variation used; many sentence structure problems.",
+        "1": "Pervasive and basic errors in sentence structure and word order that cause confusion; basic sentences errors common."
+      }
+    },
+    {
+      "name": "Vocabulary",
+      "levels": {
+        "5": "Wide range of vocabulary flexibly and effectively used to convey precise meanings; skillful use of topic-related terms and less common words; rare negligible inaccuracies in word use.",
+        "4": "Sufficient range of vocabulary to allow flexibility and precision; appropriate use of topic-related terms and less common lexical items",
+        "3": "Minimally adequate range of vocabulary for the topic; no precise use of subtle word meanings; topic related terms only used occasionally; attempts to use less common vocabulary but with some inaccuracy",
+        "2": "Narrow range of vocabulary to convey basic and elementary meaning; topic related terms used inappropriately; errors in word formation and word choice that may distort meanings",
+        "1": "Limited vocabulary often inappropriately used; limited control of word choice and word forms; little attempt to use topic-related terms"
+      }
+    },
+    {
+      "name": "Phraseology",
+      "levels": {
+        "5": "Flexible and effective use of a variety of phrases, such as idioms, collocations, and lexical bundles, to convey precise and subtle meanings; rare minor inaccuracies that are negligible.",
+        "4": "Appropriate use of a variety of phrases, such as idioms, collocations, and lexical bundles; occasional inaccuracies and colloquialisms.",
+        "3": "Evident use of phrases such as idioms, collocations, and lexical bundles but without much variety; some noticeable repetitions and misuses.",
+        "2": "Narrow range of phrases, such as collocations and lexical bundles, used to convey basic and elementary meaning; many repetitions and /or misuses of phrases.",
+        "1": "Memorized chunks of language, or simple phrasal patterns predominate; many repetitions and misuses of phrases."
+      }
+    },
+    {
+      "name": "Grammar",
+      "levels": {
+        "5": "Command of grammar and usage with few or no errors.",
+        "4": "Minimal errors in grammar and usage.",
+        "3": "Some errors in grammar and usage.",
+        "2": "Many errors in grammar and usage.",
+        "1": "Errors in grammar and usage throughout."
+      }
+    },
+    {
+      "name": "Conventions",
+      "levels": {
+        "5": "Consistent use of appropriate conventions to convey meaning; spelling, capitalization, and punctuation errors nonexistent or negligible.",
+        "4": "Generally consistent use of appropriate conventions to convey meaning; spelling, capitalization, and punctuation errors few and not distracting.",
+        "3": "Developing use of conventions to convey meaning; errors in spelling, capitalization, and punctuation that are sometimes distracting.",
+        "2": "Variable use of conventions; spelling, capitalization, and punctuation errors frequent and distracting.",
+        "1": "Minimal use of conventions; spelling, capitalization, and punctuation errors throughout."
+      }
+    }
+  ]
+}

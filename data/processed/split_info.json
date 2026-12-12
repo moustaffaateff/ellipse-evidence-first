@@ -1,0 +1,43 @@
+{
+  "split_rule": "official test file (39.7% of corpus >= 20%)",
+  "n_train_portion": 3911,
+  "n_test_portion": 2571,
+  "n_test_sample": 200,
+  "n_dev_sample": 20,
+  "seed": 42,
+  "overall_distribution": {
+    "test_portion": {
+      "1.0": 0.0008,
+      "1.5": 0.0043,
+      "2.0": 0.0844,
+      "2.5": 0.1739,
+      "3.0": 0.3691,
+      "3.5": 0.2015,
+      "4.0": 0.14,
+      "4.5": 0.0214,
+      "5.0": 0.0047
+    },
+    "test_sample": {
+      "1.5": 0.005,
+      "2.0": 0.085,
+      "2.5": 0.175,
+      "3.0": 0.37,
+      "3.5": 0.2,
+      "4.0": 0.14,
+      "4.5": 0.02,
+      "5.0": 0.005
+    }
+  },
+  "baseline_train_means": {
+    "Cohesion": 3.127077473791869,
+    "Syntax": 3.0282536435694194,
+    "Vocabulary": 3.2357453336742523,
+    "Phraseology": 3.1168499105088214,
+    "Grammar": 3.032856047046791,
+    "Conventions": 3.081053439018154
+  },
+  "md5": {
+    "test_sample": "ca4e943a6438f8fe737c2b36961d377f",
+    "dev_sample": "c7765eb8e8c8a456378c35fca80abe1f"
+  }
+}
