@@ -10,7 +10,7 @@ An open-weight LLM scores ELLIPSE learner essays on six analytic criteria under 
 
 The two conditions are compared on agreement with expert human scores (QWK, MAE) and on run-to-run consistency. The full plan, fixed before any test-set result, is in [`PREREGISTRATION.md`](PREREGISTRATION.md).
 
-> **Status:** work in progress. Data preparation and rubric encoding are done; scorer, experiment, analysis and demo are being added.
+> **Status:** work in progress. Data, rubric, prompts, scorer and experiment runner are done; analysis, demo and report are being added.
 
 ## Repository structure
 
@@ -20,6 +20,12 @@ src/
   config.py             Every fixed setting: seeds, model, decoding, sample sizes
   prepare_data.py       Downloads ELLIPSE, chooses the held-out set, draws the samples
   build_rubric.py       Encodes the official rubric (ELL_Rubrics.docx) as JSON
+  prompts.py            Builds the prompt; conditions A and B differ only in field order
+  scorer.py             Calls Ollama, validates the JSON with Pydantic, records field order
+  run_experiment.py     Essays x conditions x 5 runs, interleaved, resumable JSONL log
+kaggle/
+  run_experiment_kaggle.ipynb   Installs Ollama on Kaggle (2 x T4) and runs pilot + experiment
+  make_notebook.py              Regenerates the notebook
 rubric/rubric.json      The six analytic criteria, levels 1–5, plus key-term definitions
 data/processed/         Fixed samples used in the experiment (committed)
   test_sample.csv       200 held-out essays, stratified on the Overall score
@@ -44,6 +50,19 @@ python -m src.build_rubric    # writes rubric/rubric.json
 ```
 
 Both scripts are deterministic (seed 42). `split_info.json` stores checksums of the samples so a re-run can be verified.
+
+## Run the experiment
+
+On Kaggle (GPU T4 x2, Internet on): open `kaggle/run_experiment_kaggle.ipynb` and follow its first cell.
+
+Locally, with [Ollama](https://ollama.com) running:
+
+```bash
+ollama pull qwen2.5:7b-instruct-q4_K_M
+python -m src.scorer                                  # parser self-check
+python -m src.run_experiment --sample dev --limit 3   # pilot on training essays
+python -m src.run_experiment --sample test            # confirmatory run (2,000 calls)
+```
 
 ## Data
 

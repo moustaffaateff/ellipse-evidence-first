@@ -168,6 +168,8 @@ Results from this section are labelled exploratory in the report.
 
 *(Empty at registration. Any change is added here with its date, what changed, and why.)*
 
+- **2026-12-12, before any model call on the test set — parallel execution.** To fit Kaggle's 12-hour session limit, calls run in parallel: one Ollama server per GPU (2 × T4), 4 parallel slots each, 8 calls at a time. Tasks are still submitted in the pre-registered interleaved order, so the two conditions stay interleaved in time. Parallel batching can add small numerical nondeterminism; it affects both conditions equally. No other setting changed.
+
 ---
 
 ## References
