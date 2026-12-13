@@ -69,6 +69,9 @@ def main():
     ap.add_argument("--workers", type=int, default=1, help="parallel calls in total")
     ap.add_argument("--model", default=C.MODEL_TAG)
     ap.add_argument("--prompt", choices=["v1", "v2"], default="v2", help="v2 = wording used for the results; v1 = pre-registered wording")
+    ap.add_argument("--think", action="store_true", help="let a reasoning model think before answering")
+    ap.add_argument("--runs", type=int, default=C.N_RUNS, help="use only the first N run seeds")
+    ap.add_argument("--name", default="", help="suffix for the log files, e.g. reasoning")
     args = ap.parse_args()
 
     df = pd.read_csv(C.DATA_PROCESSED / SAMPLES[args.sample], dtype={"text_id_kaggle": str})
@@ -78,11 +81,12 @@ def main():
 
     out_dir = C.RESULTS / "raw"
     out_dir.mkdir(parents=True, exist_ok=True)
-    log_path = out_dir / f"{args.sample}_outputs.jsonl"
-    meta_path = out_dir / f"{args.sample}_runtime.json"
+    tag = f"_{args.name}" if args.name else ""
+    log_path = out_dir / f"{args.sample}_outputs{tag}.jsonl"
+    meta_path = out_dir / f"{args.sample}_runtime{tag}.json"
     urls = args.urls.split(",")
     info = {**runtime_info(urls[0], args.model), "urls": urls, "workers": args.workers,
-            "prompt_version": args.prompt}
+            "prompt_version": args.prompt, "think": args.think, "runs": args.runs, "essays": len(df)}
     runs_meta = json.loads(meta_path.read_text()) if meta_path.exists() else []
     meta_path.write_text(json.dumps(runs_meta + [info], indent=2))
     print(json.dumps(info, indent=2))
@@ -92,16 +96,17 @@ def main():
     tasks = [(i, row, condition, run, seed)
              for i, (row, order) in enumerate(zip(df.itertuples(index=False), orders))
              for condition in order
-             for run, seed in enumerate(C.RUN_SEEDS, start=1)
+             for run, seed in enumerate(C.RUN_SEEDS[: args.runs], start=1)
              if (row.text_id_kaggle, condition, run) not in done]
-    total, n_new, t_start = len(df) * 2 * C.N_RUNS, 0, time.time()
+    total, n_new, t_start = len(df) * 2 * args.runs, 0, time.time()
 
     def work(k, task):
         i, row, condition, run, seed = task
         rec = score_essay(row.full_text, row.prompt, condition, seed, rubric=rubric,
-                          url=urls[k % len(urls)], model=args.model, prompt_version=args.prompt)
+                          url=urls[k % len(urls)], model=args.model, prompt_version=args.prompt,
+                          think=True if args.think else None)
         rec.update({"essay_id": row.text_id_kaggle, "condition": condition, "run": run,
-                    "seed": seed, "essay_index": i, "model_tag": args.model, "prompt_version": args.prompt,
+                    "seed": seed, "essay_index": i, "model_tag": args.model, "prompt_version": args.prompt, "think": args.think,
                     "timestamp_utc": datetime.now(timezone.utc).isoformat()})
         return rec
 

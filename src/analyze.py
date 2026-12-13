@@ -80,33 +80,38 @@ def load(path, essays):
     rows = [{"essay_id": r["essay_id"], "condition": r["condition"], "run": r["run"], "criterion": c, **v}
             for r in recs.values() if r["status"] == "ok" for c, v in r["criteria"].items()]
     long = pd.DataFrame(rows)
+    n_runs = int(calls.run.max())  # 5 in the main run; fewer in a smaller follow-up run
     ok = calls[calls.status == "ok"].groupby("essay_id").size()
-    complete = [e for e in essays.text_id_kaggle if ok.get(e, 0) == 2 * C.N_RUNS]
-    return calls, long, complete
+    complete = [e for e in essays.text_id_kaggle if ok.get(e, 0) == 2 * n_runs]
+    return calls, long, complete, n_runs
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outputs", default=str(C.RESULTS / "raw" / "test_outputs.jsonl"))
+    ap.add_argument("--name", default="", help="suffix for the output folder, e.g. reasoning")
     args = ap.parse_args()
+    global OUT
+    OUT = C.RESULTS / (f"analysis_{args.name}" if args.name else "analysis")
     OUT.mkdir(parents=True, exist_ok=True)
 
     essays = pd.read_csv(C.DATA_PROCESSED / "test_sample.csv", dtype={"text_id_kaggle": str})
     split_info = json.loads((C.DATA_PROCESSED / "split_info.json").read_text())
-    calls, long, complete = load(args.outputs, essays)
+    calls, long, complete, R = load(args.outputs, essays)
+    essays = essays[essays.text_id_kaggle.isin(calls.essay_id)]  # essays this run scored
     ess = essays.set_index("text_id_kaggle").loc[complete]
     n = len(complete)
 
     # tensors: pred[cond, criterion, run, essay] (scores) and human[criterion, essay]
     piv = long[long.essay_id.isin(complete)].pivot_table(
         index=["condition", "criterion", "run"], columns="essay_id", values="score")[complete]
-    pred = np.stack([[[piv.loc[(cd, cr, r)].to_numpy() for r in range(1, C.N_RUNS + 1)]
+    pred = np.stack([[[piv.loc[(cd, cr, r)].to_numpy() for r in range(1, R + 1)]
                       for cr in C.CRITERIA] for cd in CONDS])
     human = ess[C.CRITERIA].to_numpy().T
     pred_cat, human_cat = to_cat(pred), to_cat(human)
 
     def qwk_table(idx):  # [cond, criterion, run]
-        return np.array([[[qwk(human_cat[c, idx], pred_cat[d, c, r, idx]) for r in range(C.N_RUNS)]
+        return np.array([[[qwk(human_cat[c, idx], pred_cat[d, c, r, idx]) for r in range(R)]
                           for c in range(6)] for d in range(2)])
 
     # --- H1: agreement --------------------------------------------------------
@@ -143,7 +148,7 @@ def main():
     h2 = {"median_sd": dict(zip(CONDS, med_sd.round(4))), "mean_sd": dict(zip(CONDS, sd_essay.mean(1).round(4))),
           "p_wilcoxon": p_h2, "p_holm": float(p_adj[1]),
           "rank_biserial_A_minus_B": round(rank_biserial(sd_essay[0], sd_essay[1]), 3),
-          "share_all_5_runs_identical": dict(zip(CONDS, all_same.round(4))),
+          "share_all_runs_identical": dict(zip(CONDS, all_same.round(4))),
           "verdict": verdict(p_adj[1], med_sd[0] < med_sd[1])}
 
     # --- per criterion, baseline, ceiling ------------------------------------
@@ -259,7 +264,7 @@ def main():
                     tick_labels=[LABELS["A"], LABELS["B"]], medianprops={"color": "#111", "lw": 2})
     for patch, cd in zip(bp["boxes"], CONDS):
         patch.set_facecolor(COLORS[cd]); patch.set_alpha(.35); patch.set_edgecolor(COLORS[cd])
-    ax.invert_yaxis(); ax.set_xlabel("Per-essay SD of scores across 5 runs (lower = more consistent)")
+    ax.invert_yaxis(); ax.set_xlabel(f"Per-essay SD of scores across {R} runs (lower = more consistent)")
     ax.grid(axis="x", color="#e5e5e5")
     fig.tight_layout(); fig.savefig(OUT / "fig_consistency.png", dpi=200); plt.close(fig)
 

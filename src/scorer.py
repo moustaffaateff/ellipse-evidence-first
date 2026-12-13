@@ -98,7 +98,7 @@ assert list(ScoringOutput.model_fields) == list(ScoringOutputV2.model_fields) ==
 
 
 def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, model=C.MODEL_TAG,
-                prompt_version="v1"):
+                prompt_version="v1", think=None):
     messages = build_messages(condition, essay, task, rubric or load_rubric(), prompt_version)
     expected_order = C.CONDITIONS[condition]
     client = ollama.Client(host=url, timeout=600)
@@ -107,8 +107,8 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
         attempt_seed = seed + 1000 * attempt  # same seed would repeat the same output
         t0 = time.time()
         try:
-            resp = client.chat(model=model, messages=messages, format="json",
-                               options={**C.DECODING, "seed": attempt_seed})
+            resp = client.chat(model=model, messages=messages, format="json", think=think,
+                               options={**C.DECODING, **(C.THINK_DECODING if think else {}), "seed": attempt_seed})
         except ollama.ResponseError as e:
             if "repeat limit" not in str(e):
                 raise  # any other server error stops the run
@@ -118,7 +118,8 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
             continue
         text = resp.message.content
         last = {"raw": text, "seconds": round(time.time() - t0, 2), "seed_used": attempt_seed,
-                "prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count}
+                "prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count,
+                "thinking_chars": len(resp.message.thinking or "")}
         try:
             out = OUTPUT_MODEL[prompt_version].model_validate_json(text)
         except ValueError as e:  # pydantic.ValidationError is a ValueError

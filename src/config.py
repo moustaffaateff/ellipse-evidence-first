@@ -33,6 +33,7 @@ N_RUNS = len(RUN_SEEDS)
 # --- Model and decoding --------------------------------------------------------
 MODEL_TAG = "qwen2.5:7b-instruct-q4_K_M"
 OLLAMA_URL = "http://localhost:11434"
+THINK_DECODING = {"num_ctx": 12288, "num_predict": 8192}  # reasoning run: room for the thinking tokens
 DECODING = {
     "temperature": 0.7,
     "top_p": 1.0,
