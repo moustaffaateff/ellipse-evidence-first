@@ -7,6 +7,7 @@ resumes on re-run.
 """
 import time
 
+import httpx
 import ollama
 from pydantic import BaseModel, field_validator, model_validator
 
@@ -101,7 +102,7 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
                 prompt_version="v1", think=None):
     messages = build_messages(condition, essay, task, rubric or load_rubric(), prompt_version)
     expected_order = C.CONDITIONS[condition]
-    client = ollama.Client(host=url, timeout=600)
+    client = ollama.Client(host=url, timeout=900)
     errors, last = [], {}
     for attempt in range(1 + C.MAX_RETRIES):
         attempt_seed = seed + 1000 * attempt  # same seed would repeat the same output
@@ -109,6 +110,11 @@ def score_essay(essay, task, condition, seed, rubric=None, url=C.OLLAMA_URL, mod
         try:
             resp = client.chat(model=model, messages=messages, format="json", think=think,
                                options={**C.DECODING, **(C.THINK_DECODING if think else {}), "seed": attempt_seed})
+        except httpx.TimeoutException as e:
+            # no answer within 15 min (e.g. a reasoning model thinking in a loop): invalid output, retry
+            errors.append(f"timed out: {e}")
+            last = {"raw": "", "seconds": round(time.time() - t0, 2), "seed_used": attempt_seed}
+            continue
         except ollama.ResponseError as e:
             if "repeat limit" not in str(e):
                 raise  # any other server error stops the run
