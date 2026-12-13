@@ -69,10 +69,12 @@ def rank_biserial(x, y):
     return float((r[d > 0].sum() - r[d < 0].sum()) / r.sum()) if len(d) else 0.0
 
 
-def load(path, essays):
+def load(paths, essays, max_runs=None):
     recs = {}
-    for line in open(path, encoding="utf-8"):
+    for line in (l for p in paths for l in open(p, encoding="utf-8")):
         r = json.loads(line)
+        if max_runs and r["run"] > max_runs:
+            continue
         recs[(r["essay_id"], r["condition"], r["run"])] = r  # last record wins
     calls = pd.DataFrame([{k: r.get(k) for k in
                            ["essay_id", "condition", "run", "status", "attempts", "output_tokens", "seconds"]}
@@ -88,16 +90,19 @@ def load(path, essays):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--outputs", default=str(C.RESULTS / "raw" / "test_outputs.jsonl"))
+    ap.add_argument("--outputs", nargs="+", default=[str(C.RESULTS / "raw" / "test_outputs.jsonl")])
+    ap.add_argument("--essays", nargs="+", default=["test_sample.csv"], help="sample files in data/processed")
+    ap.add_argument("--runs", type=int, default=None, help="use only runs 1..N")
     ap.add_argument("--name", default="", help="suffix for the output folder, e.g. reasoning")
     args = ap.parse_args()
     global OUT
     OUT = C.RESULTS / (f"analysis_{args.name}" if args.name else "analysis")
     OUT.mkdir(parents=True, exist_ok=True)
 
-    essays = pd.read_csv(C.DATA_PROCESSED / "test_sample.csv", dtype={"text_id_kaggle": str})
+    essays = pd.concat([pd.read_csv(C.DATA_PROCESSED / f, dtype={"text_id_kaggle": str}) for f in args.essays],
+                       ignore_index=True)
     split_info = json.loads((C.DATA_PROCESSED / "split_info.json").read_text())
-    calls, long, complete, R = load(args.outputs, essays)
+    calls, long, complete, R = load(args.outputs, essays, args.runs)
     essays = essays[essays.text_id_kaggle.isin(calls.essay_id)]  # essays this run scored
     ess = essays.set_index("text_id_kaggle").loc[complete]
     n = len(complete)
@@ -131,10 +136,14 @@ def main():
     dz = float(d_mae.mean() / d_mae.std(ddof=1)) if d_mae.std(ddof=1) > 0 else 0.0
 
     # --- H2: consistency ------------------------------------------------------
-    sd_essay = pred.std(axis=2, ddof=1).mean(1)                        # [cond, essay]
-    p_h2 = float(wilcoxon(sd_essay[0], sd_essay[1]).pvalue) if np.any(sd_essay[0] != sd_essay[1]) else 1.0
-    all_same = (pred == pred[:, :, :1, :]).all(2).mean((1, 2))         # [cond]
-    p_adj = holm(np.array([p_h1, p_h2]))
+    if R > 1:
+        sd_essay = pred.std(axis=2, ddof=1).mean(1)                    # [cond, essay]
+        p_h2 = float(wilcoxon(sd_essay[0], sd_essay[1]).pvalue) if np.any(sd_essay[0] != sd_essay[1]) else 1.0
+        all_same = (pred == pred[:, :, :1, :]).all(2).mean((1, 2))     # [cond]
+        p_adj = holm(np.array([p_h1, p_h2]))
+    else:  # one run per condition: consistency cannot be measured, only agreement
+        sd_essay, p_h2, all_same = np.zeros((2, n)), float("nan"), np.full(2, np.nan)
+        p_adj = np.array([p_h1, np.nan])
 
     def verdict(p, sign_ok):
         return ("supported" if sign_ok else "opposite direction") if p < C.ALPHA else "not supported"
@@ -149,7 +158,7 @@ def main():
           "p_wilcoxon": p_h2, "p_holm": float(p_adj[1]),
           "rank_biserial_A_minus_B": round(rank_biserial(sd_essay[0], sd_essay[1]), 3),
           "share_all_runs_identical": dict(zip(CONDS, all_same.round(4))),
-          "verdict": verdict(p_adj[1], med_sd[0] < med_sd[1])}
+          "verdict": verdict(p_adj[1], med_sd[0] < med_sd[1])} if R > 1 else None
 
     # --- per criterion, baseline, ceiling ------------------------------------
     base = {c: round(split_info["baseline_train_means"][c] * 2) / 2 for c in C.CRITERIA}
@@ -260,9 +269,9 @@ def main():
     fig.tight_layout(); fig.savefig(OUT / "fig_delta_by_criterion.png", dpi=200); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 2.6))
-    bp = ax.boxplot([sd_essay[0], sd_essay[1]], orientation="horizontal", widths=.5, patch_artist=True,
+    bp = None if R < 2 else ax.boxplot([sd_essay[0], sd_essay[1]], orientation="horizontal", widths=.5, patch_artist=True,
                     tick_labels=[LABELS["A"], LABELS["B"]], medianprops={"color": "#111", "lw": 2})
-    for patch, cd in zip(bp["boxes"], CONDS):
+    for patch, cd in zip(bp["boxes"] if bp else [], CONDS):
         patch.set_facecolor(COLORS[cd]); patch.set_alpha(.35); patch.set_edgecolor(COLORS[cd])
     ax.invert_yaxis(); ax.set_xlabel(f"Per-essay SD of scores across {R} runs (lower = more consistent)")
     ax.grid(axis="x", color="#e5e5e5")

@@ -29,7 +29,7 @@ from src import config as C
 from src.prompts import load_rubric
 from src.scorer import score_essay
 
-SAMPLES = {"dev": "dev_sample.csv", "test": "test_sample.csv"}
+SAMPLES = {"dev": "dev_sample.csv", "test": "test_sample.csv", "ext": "test_ext_sample.csv"}  # ext: extra essays, see extend_sample.py
 
 
 def ab_orders(n, seed=C.SEED):
