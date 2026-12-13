@@ -24,7 +24,7 @@ W = np.subtract.outer(np.arange(K), np.arange(K)) ** 2 / (K - 1) ** 2
 CONDS = ["A", "B"]
 COLORS = {"A": "#257de0", "B": "#f47230"}
 LABELS = {"A": "A · evidence-first", "B": "B · score-first"}
-OUT = C.RESULTS / "analysis"  # set per run in main(): analysis/ for Exp 1, analysis_<name>/ otherwise
+OUT = C.RESULTS / "analysis"
 
 
 def to_cat(scores):
@@ -88,10 +88,7 @@ def load(path, essays):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outputs", default=str(C.RESULTS / "raw" / "test_outputs.jsonl"))
-    ap.add_argument("--name", default="", help="extra experiment name, e.g. exp2 (empty = Exp 1)")
     args = ap.parse_args()
-    global OUT
-    OUT = C.RESULTS / (f"analysis_{args.name}" if args.name else "analysis")
     OUT.mkdir(parents=True, exist_ok=True)
 
     essays = pd.read_csv(C.DATA_PROCESSED / "test_sample.csv", dtype={"text_id_kaggle": str})

@@ -1,10 +1,10 @@
 """Prompt construction. The two conditions share every word except ORDER_SENTENCE
 and the field order in the JSON template (PREREGISTRATION.md, 4.1-4.2).
 
-Prompt v1 is the pre-registered prompt (Exp 1). Prompt v2 (added after pre-registration,
-for the exploratory Exp 2 and 3) asks for criterion-specific evidence: each quote is the
-shortest excerpt that shows the feature, with a note on what it shows, and each criterion
-gets a list of what to look for, taken from the rubric. v1 text is unchanged."""
+v1 is the pre-registered wording. v2, used for all reported results, replaced it after a
+pilot on training essays (a logged deviation): each evidence item is the shortest excerpt
+that shows the feature plus a note on what it shows, and each criterion gets a list of
+what to look for, taken from the rubric. v1 is kept unchanged for the record."""
 import json
 
 from src import config as C

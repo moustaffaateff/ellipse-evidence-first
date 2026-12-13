@@ -32,7 +32,6 @@ N_RUNS = len(RUN_SEEDS)
 
 # --- Model and decoding --------------------------------------------------------
 MODEL_TAG = "qwen2.5:7b-instruct-q4_K_M"
-LLAMA_TAG = "llama3.1:8b-instruct-q4_K_M"  # Exp 3 (exploratory, added after pre-registration)
 OLLAMA_URL = "http://localhost:11434"
 DECODING = {
     "temperature": 0.7,
